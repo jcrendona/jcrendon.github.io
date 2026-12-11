@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real-Time Human Motion Tracking and Multimodal Exercise Analytics | Juan Camilo Rendón</title>
+  <meta name="description" content="Case study: multi-person pose tracking, exercise recognition and repetition counting from video, validated against wearable inertial sensors with synchronised, repetition-level agreement analysis.">
+  <meta property="og:title" content="Real-Time Human Motion Tracking and Multimodal Exercise Analytics">
+  <meta property="og:description" content="Computer vision, human pose estimation and inertial sensor fusion for quantitative movement assessment.">
+  <meta property="og:image" content="../assets/images/projects/cover_motion.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/motion-demo.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="navbar container" aria-label="Main navigation">
+      <a class="logo" href="../index.html">JCR</a>
+      <button class="menu-button" type="button" aria-label="Open navigation menu" aria-expanded="false">Menu</button>
+      <ul class="nav-links">
+        <li><a href="../index.html#projects" aria-current="page">Projects</a></li>
+        <li><a href="../index.html#experience">Experience</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+        <li><a class="nav-cv" href="../assets/documents/Juan_Camilo_Rendon_CV.pdf" target="_blank" rel="noopener">CV (PDF)</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="case-hero">
+      <div class="container">
+        <p class="breadcrumb"><a href="../index.html#projects">← All projects</a></p>
+        <p class="eyebrow">Computer vision · Wearable sensors · Biomechanics · Industry R&amp;D</p>
+        <h1>Real-Time Human Motion Tracking and Multimodal Exercise Analytics</h1>
+        <p class="lead"><em>Computer Vision, Human Pose Estimation and Inertial Sensor Fusion for Quantitative Movement Assessment.</em></p>
+        <dl class="case-meta">
+          <div><dt>Role</dt><dd>Pipeline design, implementation and validation</dd></div>
+          <div><dt>Context</dt><dd>Industry R&amp;D at Wiemspro, 2026</dd></div>
+          <div><dt>Stack</dt><dd>Python · Ultralytics YOLO · ByteTrack · TensorFlow/Keras · OpenCV · NumPy/pandas</dd></div>
+          <div><dt>Code</dt><dd>Private repository</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="case-body narrow">
+      <div class="note info">
+        <p><strong>Privacy and scope.</strong> All footage on this page is anonymised: faces are pixelated in every frame, participants
+        appear only as <em>Subject 01–03</em>, and the camera's on-screen clock, logos, venue branding and screens are blurred.
+        Proprietary components (the wearable vendor's repetition algorithm and the production application) are described at
+        method level only. The results come from a <strong>single-session pilot with three participants</strong>. They show what
+        works and what does not; they are not a population-level accuracy estimate.</p>
+      </div>
+
+      <div class="stat-row" aria-label="Headline results">
+        <div class="stat"><strong>69 / 69</strong><span>wall-ball repetitions matched one-to-one with the IMU reference (F1 = 1.00)</span></div>
+        <div class="stat"><strong>17 / 18</strong><span>series tracked with a single identity; 0 identity breaks while the subject was visible</span></div>
+        <div class="stat"><strong>18 / 18</strong><span>series assigned the correct exercise by the GRU, leave-one-subject-out, 3 seeds</span></div>
+        <div class="stat"><strong>±0.1 s</strong><span>video ↔ IMU synchronisation (clock-fit residual 3 ms, offset MAD ≤ 0.04 s)</span></div>
+      </div>
+
+      <h2 id="overview">1. Project overview</h2>
+      <p>This project measures exercise from ordinary video: it finds every person in the frame, keeps a persistent identity for each
+      one, estimates their skeleton, recognises which exercise they are doing and counts their repetitions. What sets it apart from a
+      typical pose-estimation demo is the <strong>validation design</strong>. Each participant also wore two inertial measurement units
+      (IMUs), and I synchronised the two modalities to about a tenth of a second, so every visual count can be checked
+      repetition by repetition against an independent sensor.</p>
+      <div class="table-wrap">
+        <table class="metric-table cap-table">
+          <thead><tr><th>Capability</th><th>Status</th><th>Evidence / limitation</th></tr></thead>
+          <tbody>
+            <tr><td>Multi-person detection and tracking</td><td><span class="status status-done">Implemented</span></td><td>YOLO26s-pose + ByteTrack. Validated offline. Real-time throughput at the validated 1280 px resolution needs a GPU (770 ms/frame on a laptop CPU).</td></tr>
+            <tr><td>Human pose estimation (17 keypoints)</td><td><span class="status status-done">Implemented</span></td><td>COCO-17 keypoints; low-confidence points (&lt; 0.5) treated as missing.</td></tr>
+            <tr><td>Temporal tracking, persistent identity</td><td><span class="status status-done">Implemented</span></td><td>12 s track buffer: 0 breaks while visible. No appearance re-identification yet, so an exit from the frame creates a new ID.</td></tr>
+            <tr><td>Automated exercise recognition</td><td><span class="status status-done">Implemented</span></td><td>GRU on keypoint windows: 0.870 window accuracy and 18/18 series correct, leave-one-subject-out.</td></tr>
+            <tr><td>Repetition counting</td><td><span class="status status-done">Implemented</span> <span class="status status-partial">Burpees experimental</span></td><td>Wall balls exact; lunges within the reference's own uncertainty; burpees 28/36 matched.</td></tr>
+            <tr><td>Multimodal validation with inertial sensors</td><td><span class="status status-done">Implemented</span></td><td>Identity association, count agreement, repetition timing, Bland–Altman.</td></tr>
+            <tr><td>Temporal synchronisation vision ↔ wearables</td><td><span class="status status-done">Implemented</span></td><td>On-screen clock fit plus motion cross-correlation, refined with keypoints.</td></tr>
+            <tr><td>Quantitative movement and biomechanical analysis</td><td><span class="status status-partial">Exploratory</span></td><td>Per-repetition hip excursion, concentric velocity and 2-D knee angle in normalised units; not yet validated against a metric reference.</td></tr>
+            <tr><td>Range of motion (ROM) estimation</td><td><span class="status status-planned">In development</span></td><td>Needs camera calibration or 3-D pose to report degrees and metres.</td></tr>
+            <tr><td>Peak and mean movement velocity</td><td><span class="status status-planned">In development</span></td><td>Available in torso lengths per second (TL/s) only.</td></tr>
+            <tr><td>Robustness to occlusion, interruptions, ID switches</td><td><span class="status status-partial">Partial</span></td><td>Short occlusions are bridged. Frontal burpees behind passing people remain the main failure case.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="motivation">2. Research motivation</h2>
+      <p>Wearable IMUs measure movement precisely, but one sensor sees one body segment of one person. A single camera sees several
+      people and every segment at once, but its measurements are 2-D, sensitive to viewpoint and fragile under occlusion.
+      Markerless pose estimation is now accurate enough to be considered for biomechanics [6, 7, 8]. Its errors, though, depend
+      on the task and the view, so it must be validated against an independent reference before anyone acts on its numbers.</p>
+      <p>Combining the two modalities serves three purposes.</p>
+      <ol>
+        <li>The IMU provides a <strong>reference</strong> for validating vision.</li>
+        <li>Vision provides <strong>context</strong> the IMU lacks: who is moving, which exercise, and the movement of segments without a sensor.</li>
+        <li>Agreement between the two is itself a <strong>consistency check</strong> that flags unreliable measurements.</li>
+      </ol>
+      <p>The same chain of synchronisation, identity, segmentation and agreement analysis is what remote rehabilitation and
+      group exercise monitoring need.</p>
+
+      <h2 id="architecture">3. System architecture</h2>
+      <figure class="figure wide">
+        <div class="table-wrap">
+        <svg class="arch-svg" style="min-width:860px" viewBox="0 0 1200 545" role="img" aria-labelledby="arch-title arch-desc">
+          <title id="arch-title">System architecture</title>
+          <desc id="arch-desc">Computer-vision pipeline: video acquisition, human detection, multi-object tracking, pose estimation, temporal feature extraction, exercise recognition, repetition counting and quantitative movement assessment (exploratory). Wearable pipeline in parallel: wearable sensors, signal acquisition, preprocessing, temporal synchronisation, inertial feature extraction and multimodal validation, which receives the exercise label and repetitions from the vision pipeline. Proposed extensions are shown dashed.</desc>
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#55626c"/></marker>
+          </defs>
+          <g font-family="Inter, Arial, sans-serif" fill="#14212b">
+            <text x="20" y="28" font-size="13" font-weight="700" fill="#0b5d7a" letter-spacing="1">A · COMPUTER-VISION PIPELINE</text>
+            <g font-size="12.5" text-anchor="middle">
+              <rect x="20" y="44" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="70" y="72" font-weight="600">Video</text><text x="70" y="88" font-weight="600">acquisition</text>
+              <text x="70" y="108" font-size="10.5" fill="#55626c">2 fixed cameras</text>
+              <rect x="136" y="44" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="186" y="72" font-weight="600">Human</text><text x="186" y="88" font-weight="600">detection</text>
+              <text x="186" y="108" font-size="10.5" fill="#55626c">YOLO26s-pose</text>
+              <rect x="252" y="44" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="302" y="72" font-weight="600">Multi-object</text><text x="302" y="88" font-weight="600">tracking</text>
+              <text x="302" y="108" font-size="10.5" fill="#55626c">ByteTrack, 12 s</text>
+              <rect x="368" y="44" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="418" y="72" font-weight="600">Pose</text><text x="418" y="88" font-weight="600">estimation</text>
+              <text x="418" y="108" font-size="10.5" fill="#55626c">17 keypoints</text>
+              <rect x="484" y="44" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="534" y="66" font-weight="600">Temporal</text><text x="534" y="82" font-weight="600">feature</text><text x="534" y="98" font-weight="600">extraction</text>
+              <text x="534" y="116" font-size="10.5" fill="#55626c">torso-normalised</text>
+              <rect x="600" y="44" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="650" y="72" font-weight="600">Exercise</text><text x="650" y="88" font-weight="600">recognition</text>
+              <text x="650" y="108" font-size="10.5" fill="#55626c">GRU</text>
+              <rect x="716" y="44" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="766" y="72" font-weight="600">Repetition</text><text x="766" y="88" font-weight="600">counting</text>
+              <text x="766" y="108" font-size="10.5" fill="#55626c">adaptive hysteresis</text>
+              <rect x="832" y="44" width="100" height="80" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/>
+              <text x="882" y="66" font-weight="600">Quantitative</text><text x="882" y="82" font-weight="600">movement</text><text x="882" y="98" font-weight="600">assessment</text>
+              <text x="882" y="116" font-size="10.5" fill="#9a3412">exploratory (2-D)</text>
+            </g>
+            <g stroke="#55626c" stroke-width="1.6" marker-end="url(#ar)">
+              <path d="M120 84 h14"/><path d="M236 84 h14"/><path d="M352 84 h14"/><path d="M468 84 h14"/>
+              <path d="M584 84 h14"/><path d="M700 84 h14"/><path d="M816 84 h14"/><path d="M932 84 h34"/>
+            </g>
+
+            <text x="20" y="214" font-size="13" font-weight="700" fill="#0b5d7a" letter-spacing="1">B · WEARABLE INERTIAL PIPELINE</text>
+            <g font-size="12.5" text-anchor="middle">
+              <rect x="20" y="226" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="70" y="254" font-weight="600">Wearable</text><text x="70" y="270" font-weight="600">sensors</text>
+              <text x="70" y="290" font-size="10.5" fill="#55626c">2 IMUs · 50 Hz</text>
+              <rect x="136" y="226" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="186" y="254" font-weight="600">Signal</text><text x="186" y="270" font-weight="600">acquisition</text>
+              <text x="186" y="290" font-size="10.5" fill="#55626c">acc · gyro · quat</text>
+              <rect x="252" y="226" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="302" y="262" font-weight="600">Preprocessing</text>
+              <text x="302" y="282" font-size="10.5" fill="#55626c">clock anchor · gaps</text>
+              <rect x="368" y="226" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="418" y="254" font-weight="600">Temporal</text><text x="418" y="270" font-weight="600">synchronisation</text>
+              <text x="418" y="290" font-size="10.5" fill="#55626c">±0.1 s</text>
+              <rect x="484" y="226" width="100" height="80" rx="8" fill="#eef6f9" stroke="#0b5d7a"/>
+              <text x="534" y="254" font-weight="600">Inertial</text><text x="534" y="270" font-weight="600">features</text>
+              <text x="534" y="290" font-size="10.5" fill="#55626c">reference reps</text>
+              <rect x="600" y="226" width="332" height="80" rx="8" fill="#0b5d7a"/>
+              <text x="766" y="256" font-weight="700" fill="#fff" font-size="14">Multimodal validation</text>
+              <text x="766" y="276" font-size="11" fill="#d7ecf3">identity association · repetition matching</text>
+              <text x="766" y="292" font-size="11" fill="#d7ecf3">count and timing agreement · Bland–Altman</text>
+            </g>
+            <g stroke="#55626c" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+              <path d="M120 266 h14"/><path d="M236 266 h14"/><path d="M352 266 h14"/><path d="M468 266 h14"/><path d="M584 266 h14"/>
+              <path d="M70 124 V160 H418 V224" stroke-dasharray="5 4"/>
+              <path d="M650 124 V224"/><path d="M766 124 V224"/>
+              <path d="M932 266 H966"/>
+            </g>
+            <text x="244" y="154" font-size="10.5" fill="#55626c">on-screen camera clock (PTS ↔ time)</text>
+            <text x="656" y="180" font-size="10.5" fill="#55626c">exercise</text>
+            <text x="772" y="180" font-size="10.5" fill="#55626c">repetitions</text>
+
+            <rect x="968" y="44" width="212" height="262" rx="8" fill="#fff" stroke="#0b5d7a"/>
+            <g font-size="12">
+              <text x="984" y="70" font-weight="700" font-size="13">Outputs per subject</text>
+              <text x="984" y="96">• pseudonymous track ID</text>
+              <text x="984" y="118">• exercise label</text>
+              <text x="984" y="140">• repetition count + instants</text>
+              <text x="984" y="162">• per-rep excursion, velocity</text>
+              <text x="984" y="184" fill="#9a3412">  (normalised, exploratory)</text>
+              <text x="984" y="214">• vision–IMU agreement:</text>
+              <text x="984" y="236">  counts, timing, bias, LoA</text>
+              <text x="984" y="266">• tracking confidence</text>
+              <text x="984" y="288">  and stability</text>
+            </g>
+
+            <text x="20" y="364" font-size="13" font-weight="700" fill="#55626c" letter-spacing="1">C · PROPOSED EXTENSIONS (NOT IMPLEMENTED)</text>
+            <g font-size="12" text-anchor="middle" fill="#55626c">
+              <rect x="20" y="378" width="212" height="64" rx="8" fill="#f8fafb" stroke="#9aa5ad" stroke-dasharray="5 4"/>
+              <text x="126" y="404" font-weight="600">Appearance re-identification</text><text x="126" y="422">keep IDs across exits</text>
+              <rect x="247" y="378" width="212" height="64" rx="8" fill="#f8fafb" stroke="#9aa5ad" stroke-dasharray="5 4"/>
+              <text x="353" y="404" font-weight="600">Multi-camera fusion</text><text x="353" y="422">occlusion-robust counting</text>
+              <rect x="474" y="378" width="212" height="64" rx="8" fill="#f8fafb" stroke="#9aa5ad" stroke-dasharray="5 4"/>
+              <text x="580" y="404" font-weight="600">Calibrated / 3-D pose</text><text x="580" y="422">metric ROM and velocity</text>
+              <rect x="701" y="378" width="212" height="64" rx="8" fill="#f8fafb" stroke="#9aa5ad" stroke-dasharray="5 4"/>
+              <text x="807" y="404" font-weight="600">Online vision–IMU fusion</text><text x="807" y="422">joint counting, fault flags</text>
+              <rect x="928" y="378" width="252" height="64" rx="8" fill="#f8fafb" stroke="#9aa5ad" stroke-dasharray="5 4"/>
+              <text x="1054" y="404" font-weight="600">GPU / edge deployment</text><text x="1054" y="422">real time at the validated resolution</text>
+            </g>
+
+            <g font-size="11.5" fill="#55626c">
+              <rect x="20" y="482" width="26" height="16" rx="4" fill="#eef6f9" stroke="#0b5d7a"/><text x="54" y="495">implemented and validated against the IMU</text>
+              <rect x="350" y="482" width="26" height="16" rx="4" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/><text x="384" y="495">implemented, exploratory (not validated)</text>
+              <rect x="660" y="482" width="26" height="16" rx="4" fill="#f8fafb" stroke="#9aa5ad" stroke-dasharray="4 3"/><text x="694" y="495">proposed</text>
+              <path d="M800 490 h30" stroke="#55626c" stroke-width="1.6" stroke-dasharray="5 4"/><text x="838" y="495">timing link (clock), not data flow</text>
+            </g>
+          </g>
+        </svg>
+        </div>
+        <figcaption><strong>Figure 1. System architecture.</strong> (A) The vision pipeline runs per camera and per person. (B) The wearable pipeline runs in parallel and joins it at multimodal validation, which receives the exercise label and repetition instants of each tracked person. (C) Dashed boxes are proposed and have not been built. Scroll horizontally on small screens.</figcaption>
+      </figure>
+
+      <h2 id="cv-pipeline">4. Computer vision pipeline</h2>
+      <ul>
+        <li><strong>Detection and pose.</strong> One YOLO26s-pose model (Ultralytics) detects people and their 17 COCO keypoints in a single pass [1, 3, 4], at 1280 px input with a detection threshold of 0.10.
+          <ul><li>While validating it I found that Ultralytics on Apple MPS returned mis-scaled boxes for 43% of detections in one camera, while the keypoints were correct. I wrote a correction and validated it against CPU inference: 63 of 64 boxes were identical (IoU 1.000), and the remaining one was a low-confidence detection that CPU does not produce.</li></ul></li>
+        <li><strong>Multi-object tracking.</strong> ByteTrack [2] associates high- and low-score detections, so a person who briefly scores low, such as a body lying down during a burpee, keeps their track. The default 30-frame buffer (2.4 s at 12.7 fps) broke identities during burpees. A 12 s buffer, converted with the measured frame rate, removed every break while the subject was visible. I never merge track IDs after the fact.</li>
+        <li><strong>Temporal features.</strong> Postural signals are expressed in <em>torso lengths</em>: the distance from the shoulder centre to the hip centre, with a 3 s rolling median. This makes them independent of how far the person is from the camera, which matters during walking lunges toward the lens.
+          <ul>
+            <li>Hip height above the ankles drives squats and lunges.</li>
+            <li>Wrist height above the shoulders confirms each wall-ball throw.</li>
+            <li>Box height/width separates standing from lying during burpees.</li>
+          </ul></li>
+        <li><strong>Exercise recognition.</strong> A two-layer GRU [5] (128–64 units) classifies resampled 50-sample keypoint windows (≈3.9 s) into wall ball, burpee, walking lunge or other. Adding two box features (aspect ratio, and height relative to the last 8 s) raised leave-one-subject-out accuracy from 0.823 to 0.870.</li>
+        <li><strong>Repetition counting.</strong> An adaptive hysteresis counter runs on the exercise's signal. Local high and low levels are the 90th and 10th percentiles over a moving window. A repetition must fall below one fractional threshold and then rise above another, with a minimum amplitude and duration. An incremental version gives identical counts to the offline one in all 18 series, at about 0.5 ms per frame. Its publication delay is 3.7–6.8 s, depending on the exercise.</li>
+      </ul>
+
+      <h2 id="sensor-integration">5. Multimodal sensor integration</h2>
+      <ul>
+        <li><strong>Sensors.</strong> Each participant wore two IMUs (right forearm and left ankle) recording accelerometer, gyroscope and orientation quaternions at 50 Hz. The vendor's validated algorithm gives reference repetition instants. That algorithm is proprietary and treated as a black box here.</li>
+        <li><strong>Clock alignment.</strong> The recordings have a variable frame rate (≈12.7 fps effective, 25 fps declared) and two gaps each, so frame index ÷ 25 is wrong. I read the camera's on-screen clock in every frame and fitted a piecewise linear map from frame timestamp (PTS) to clock time.
+          <ul>
+            <li>Within each segment the slope is 1000.00 ms/s, with a 3 ms residual (95th percentile).</li>
+            <li>40 randomly sampled frames all matched the overlay within one frame.</li>
+          </ul></li>
+        <li><strong>Camera–phone offset.</strong> I cross-correlated image motion energy with IMU angular velocity: −0.53 s (MAD 0.04 s) for camera A and −0.72 s (MAD 0.03 s) for camera B. Refining against keypoint signals left residuals of +0.04 s and +0.02 s, so each camera keeps its own offset.</li>
+        <li><strong>Identity association.</strong> Which track belongs to which wearer is decided by correlating an image signal with that wearer's IMU, with one rule per exercise: left-leg rotation, ankle speed, or box-height change against the sum of both IMUs. It is correct in 18/18 series when the rule is chosen without the series being scored.</li>
+        <li><strong>Reference frames.</strong> The IMU measures 3-D rotation of one segment; the camera sees a 2-D projection of the whole body. The two are therefore compared through <em>events</em> (repetition instants) and <em>counts</em>, not through raw amplitudes. A residual lag of each visual signal relative to the IMU is expected and is reported, not hidden.</li>
+      </ul>
+
+      <h2 id="methodology">6. Experimental methodology</h2>
+      <ul>
+        <li><strong>Session.</strong> One indoor session with two fixed cameras (2304 × 1296), in 6 rounds. In each round, 3 participants performed different exercises at the same time, giving 18 series: 6 wall-ball, 6 burpee and 6 walking-lunge series with a sandbag. Several bystanders were also in view.</li>
+        <li><strong>Reference.</strong> The IMU reference contains 173 repetitions: 69 wall balls, 36 burpees and 68 lunges.
+          <ul>
+            <li>For lunges, only the left-leg IMU sees the movement, so the reference is 2 × the left-leg count.</li>
+            <li>Frame-by-frame review showed 5 lunges per pass in two series, so that reference is uncertain by ±2 per series, and lunges are scored against that admissible range.</li>
+            <li>Six lunges were performed out of camera view, so they are excluded from the count error.</li>
+          </ul></li>
+        <li><strong>Two kinds of validation, kept apart.</strong>
+          <ul>
+            <li><strong>(A) Model cross-validation.</strong> The GRU and the counter parameters are evaluated <em>leave-one-subject-out</em> (LOSO): train or tune on two participants, test on the third [9]. A random window split leaks overlapping windows of the same person and inflated accuracy by 7–8 points here.</li>
+            <li><strong>(B) Inter-modality validation.</strong> Vision outputs are compared with the IMU through count error per series, one-to-one repetition matching (tolerance 0.8 / 1.0 / 1.5 s for wall ball, lunge and burpee), timing differences, and Bland–Altman limits of agreement [10].</li>
+          </ul></li>
+        <li><strong>Tracking reference.</strong> I verified the subject ↔ track table visually against frame sheets for all 18 series.
+          <ul>
+            <li>IDF1 [11] and HOTA [12] are <em>not</em> reported: they need annotated ground-truth boxes for every person in every frame, which this pilot does not have.</li>
+            <li>Instead I report identity breaks, single-ID series and coverage.</li>
+          </ul></li>
+      </ul>
+
+      <h2 id="results">7. Quantitative results and validation</h2>
+      <h3>Repetition counting (inter-modality, LOSO-tuned counter)</h3>
+      <div class="table-wrap">
+        <table class="metric-table">
+          <thead><tr><th>Exercise</th><th>IMU ref.</th><th>Vision</th><th>Matched</th><th>Precision / Recall / F1</th><th>MAE · RMSE per series</th></tr></thead>
+          <tbody>
+            <tr><td>Wall ball</td><td class="num">69</td><td class="num">69</td><td class="num">69</td><td class="num">1.00 / 1.00 / 1.00</td><td class="num">0.00 · 0.00</td></tr>
+            <tr><td>Walking lunge</td><td class="num">62 in view (68)</td><td class="num">67</td><td class="num">30/34 left-leg instants*</td><td>—</td><td class="num">1.50 · 1.68; 6/6 series within ±2</td></tr>
+            <tr><td>Burpee (experimental)</td><td class="num">36</td><td class="num">36</td><td class="num">28</td><td class="num">0.78 / 0.78 / 0.78</td><td class="num">1.00 · 1.29</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="conditions">*The IMU marks only left-leg lunges (31 of the 34 instants were in view). The equal burpee totals are a coincidence: one participant was over-counted (moves while getting into position) and another under-counted (frontal view, occluded by people passing).</p>
+
+      <figure class="figure">
+        <img src="../assets/images/projects/motion_bland_altman.png" alt="Bland–Altman plot of vision minus IMU count per series against their mean. Wall-ball series sit on zero; burpee and lunge series spread between minus 2 and plus 2." loading="lazy" width="1280" height="800">
+        <figcaption><strong>Figure 2. Count agreement, 18 series.</strong> Across all exercises the bias is +0.28 repetitions, with 95% limits of agreement from −2.13 to +2.68, and R² against the identity line is 0.86. For wall balls and burpees alone (12 series): bias 0.00, limits ±1.87, R² 0.93. With n = 18 the limits are themselves uncertain.</figcaption>
+      </figure>
+
+      <figure class="figure">
+        <img src="../assets/images/projects/motion_timing.png" alt="Strip plot of vision minus IMU repetition instants per exercise with mean and 1.96 SD bars: wall ball minus 0.10 s, lunge minus 0.35 s, burpee plus 1.28 s." loading="lazy" width="1280" height="640">
+        <figcaption><strong>Figure 3. Timing of matched repetitions.</strong> Wall balls agree to −0.10 s ± 0.13 s (mean ± 1.96 SD, n = 69), about one video frame. The burpee signal (box aspect) returns to standing about 1.3 s after the IMU closes the repetition, with wide scatter. This is a property of the signal, not of the synchronisation.</figcaption>
+      </figure>
+
+      <h3>Tracking and identity</h3>
+      <div class="table-wrap">
+        <table class="metric-table">
+          <thead><tr><th>Tracker (same detections)</th><th>ID breaks while visible</th><th>Series with one ID</th></tr></thead>
+          <tbody>
+            <tr><td>Official ByteTrack, 12 s buffer (reference configuration)</td><td class="num">0</td><td class="num">17 / 18</td></tr>
+            <tr><td>Ultralytics ByteTrack, C3 thresholds + 12 s (deployed)</td><td class="num">1</td><td class="num">16 / 18</td></tr>
+            <tr><td>Ultralytics ByteTrack, default settings</td><td class="num">3</td><td class="num">15 / 18</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="conditions">The only multi-ID series under the reference configuration is a subject who left the frame for about 11 s. Without re-identification, no tracker can keep that ID. Mean subject visibility was 0.97 of series frames.</p>
+
+      <h3>Exercise recognition (model cross-validation)</h3>
+      <div class="table-wrap">
+        <table class="metric-table">
+          <thead><tr><th>Features</th><th>Random window split</th><th>Leave-one-subject-out</th><th>Series correct (3 seeds)</th><th>Macro-F1 (pooled)</th></tr></thead>
+          <tbody>
+            <tr><td>Keypoints (34)</td><td class="num">0.895</td><td class="num">0.823 (0.631–0.910)</td><td class="num">18, 17, 17 / 18</td><td class="num">0.825</td></tr>
+            <tr><td>Keypoints + box (36)</td><td class="num">0.945</td><td class="num">0.870 (0.787–0.962)</td><td class="num">18, 18, 18 / 18</td><td class="num">0.873</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="figure">
+        <img src="../assets/images/projects/motion_gru_confusion.png" alt="Row-normalised confusion matrix: burpee 0.92, wall ball 0.91, walking lunge 0.96, other 0.76 on the diagonal; most errors are other predicted as an exercise." loading="lazy" width="960" height="800" style="max-width:520px">
+        <figcaption><strong>Figure 4. GRU confusion matrix</strong> for the keypoints + box features: LOSO windows pooled over 3 held-out subjects × 3 seeds. Labels come from the IMU sessions, not from manual annotation. "Other" (walking between stations, bending, resting) is the weak class (F1 0.81). The final retrained model reached 0.872 LOSO window accuracy.</figcaption>
+      </figure>
+
+      <h3>Processing latency</h3>
+      <ul>
+        <li><strong>Pose model, laptop CPU (Intel x86_64).</strong> YOLO26n-pose at 416 px: 100–130 ms per frame. YOLO26s-pose at 1280 px (the validated setting): 770 ms per frame.</li>
+        <li><strong>Source video.</strong> ≈12.7 fps, so CPU inference at 1280 px is <em>not</em> real time. The counter (≈0.5 ms per frame) and the tracker are.</li>
+        <li><strong>Resolution trade-off.</strong> In an end-to-end smoke test, the 416 px model fragmented the distant burpee subject into 4 IDs and counted 3 of 6. The 1280 px model kept one ID and counted 6 of 6.</li>
+        <li><strong>Not measured.</strong> GPU throughput has not been measured yet.</li>
+      </ul>
+
+      <h2 id="challenges">8. Technical challenges and limitations</h2>
+      <ul>
+        <li><strong>Sample size.</strong> 3 participants, one session, one venue and two camera views. LOSO folds are only three. The 18/18 identity association used thresholds refined after inspecting two difficult cases, so it needs new sessions to confirm.</li>
+        <li><strong>Burpees are unsolved.</strong> In frontal views, and when occluded by people walking past, the standing ↔ plank transition barely changes the box. A GRU trained to emit repetition events did worse (15–21 of 36 matched) than the rule-based counter, so counting stays algorithmic and the GRU only selects the exercise.</li>
+        <li><strong>Imperfect reference.</strong> The lunge reference is inferred from one leg. Vision and IMU disagree on what "the instant" of a repetition is, which is why timing is reported per exercise.</li>
+        <li><strong>2-D measurements.</strong> Hip excursion and concentric velocity are in torso lengths (TL) and TL/s. The 2-D knee angle is a projection: in the oblique rear view it reaches 17–28° at the bottom of a squat, far below a plausible true knee angle. These descriptors are therefore shown as exploratory and are not used as clinical ROM.</li>
+        <li><strong>Engineering pitfalls I found and documented:</strong>
+          <ul>
+            <li>variable-frame-rate video;</li>
+            <li>inaccurate OpenCV seeking (up to 1.7 s early);</li>
+            <li>the MPS box-scaling bug;</li>
+            <li>Ultralytics' frame-based track buffer;</li>
+            <li>a training script whose random split overstated accuracy.</li>
+          </ul></li>
+      </ul>
+
+      <h2 id="applications">9. Potential biomedical applications</h2>
+      <p>These are directions the method supports, not validated clinical uses:</p>
+      <ul>
+        <li><strong>Remote and home rehabilitation.</strong> Adherence and repetition logging for prescribed exercises, with a wearable used only for spot validation.</li>
+        <li><strong>Functional tests.</strong> Repetition-based assessments such as sit-to-stand protocols, where counting and pacing are the outcome.</li>
+        <li><strong>Group training and sports science.</strong> Per-person volume and pacing for several people from one camera.</li>
+        <li><strong>Wearable quality control.</strong> Disagreement between vision and IMU flags a displaced or failing sensor.</li>
+        <li><strong>Research.</strong> Synchronised video, pose and IMU datasets with identity labels for training and benchmarking movement models.</li>
+      </ul>
+
+      <h2 id="demo">10. Interactive demonstration</h2>
+      <p>The clips below are the system's own outputs on two scenes of round 3, rendered without editing any detection, trajectory, keypoint or count.</p>
+      <ul>
+        <li><strong>Panel.</strong> Live values per subject.</li>
+        <li><strong>Charts.</strong> The full clip, with a cursor at the current video time. Hover to read values; click a chart to jump the video.</li>
+        <li><strong>Counts.</strong> Vision counts come from the offline leave-one-subject-out counter at the instant each repetition completes. IMU counts come from the synchronised wearable reference.</li>
+      </ul>
+    </div>
+
+    <section class="md-root wide" id="motion-demo" data-base="../assets/" aria-label="Interactive demonstration">
+      <div class="md-top">
+        <div class="md-tabs" role="tablist">
+          <button class="md-tab" role="tab" type="button" aria-selected="true">Station A · wall balls</button>
+          <button class="md-tab" role="tab" type="button" aria-selected="false">Corridor B · burpees + lunges</button>
+        </div>
+        <span class="md-badge md-sync"></span>
+      </div>
+      <div class="md-grid">
+        <div>
+          <div class="md-video-wrap">
+            <video controls muted playsinline preload="metadata" poster="../assets/video/motion/station_a_poster.jpg">
+              <source src="../assets/video/motion/station_a.mp4" type="video/mp4">
+            </video>
+          </div>
+          <p class="md-caption"></p>
+        </div>
+        <div class="md-panel" aria-live="off"></div>
+      </div>
+      <div class="md-charts"></div>
+      <div class="md-table"></div>
+      <p class="md-note">TL = torso length (shoulder-centre to hip-centre). Velocities are concentric hip velocities in TL/s. Excursions and the 2-D knee angle are exploratory, image-plane descriptors, not calibrated measurements. "Tracking confidence" is the detection score of the subject's track; "track stability" is the share of frames in the last 2 s with a detection. Lunge IMU counts are left-leg only.</p>
+    </section>
+
+    <div class="case-body narrow" style="padding-top:8px">
+      <h2 id="references">References</h2>
+      <ol class="refs">
+        <li>Redmon J, Divvala S, Girshick R, Farhadi A. You Only Look Once: unified, real-time object detection. <em>Proc. IEEE CVPR</em>, 2016.</li>
+        <li>Zhang Y, Sun P, Jiang Y, et al. ByteTrack: multi-object tracking by associating every detection box. <em>Proc. ECCV</em>, 2022.</li>
+        <li>Maji D, Nagori S, Mathew M, Poddar D. YOLO-Pose: enhancing YOLO for multi person pose estimation using object keypoint similarity loss. <em>Proc. IEEE/CVF CVPR Workshops</em>, 2022.</li>
+        <li>Lin T-Y, Maire M, Belongie S, et al. Microsoft COCO: common objects in context. <em>Proc. ECCV</em>, 2014.</li>
+        <li>Cho K, van Merriënboer B, Gulcehre C, et al. Learning phrase representations using RNN encoder–decoder for statistical machine translation. <em>Proc. EMNLP</em>, 2014.</li>
+        <li>Cao Z, Hidalgo G, Simon T, Wei S-E, Sheikh Y. OpenPose: realtime multi-person 2D pose estimation using part affinity fields. <em>IEEE Trans. Pattern Anal. Mach. Intell.</em> 43(1):172–186, 2021.</li>
+        <li>Kanko RM, Laende EK, Davis EM, Selbie WS, Deluzio KJ. Concurrent assessment of gait kinematics using marker-based and markerless motion capture. <em>J. Biomech.</em> 127:110665, 2021.</li>
+        <li>Wade L, Needham L, McGuigan P, Bilzon J. Applications and limitations of current markerless motion capture methods for clinical gait biomechanics. <em>PeerJ</em> 10:e12995, 2022.</li>
+        <li>Saeb S, Lonini L, Jayaraman A, Mohr DC, Kording KP. The need to approximate the use-case in clinical machine learning. <em>GigaScience</em> 6(5):1–9, 2017.</li>
+        <li>Bland JM, Altman DG. Statistical methods for assessing agreement between two methods of clinical measurement. <em>Lancet</em> 327(8476):307–310, 1986.</li>
+        <li>Ristani E, Solera F, Zou R, Cucchiara R, Tomasi C. Performance measures and a data set for multi-target, multi-camera tracking. <em>ECCV Workshops</em>, 2016.</li>
+        <li>Luiten J, Ošep A, Dendorfer P, et al. HOTA: a higher order metric for evaluating multi-object tracking. <em>Int. J. Comput. Vis.</em> 129:548–578, 2021.</li>
+        <li>Morris D, Saponas TS, Guillory A, Kelner I. RecoFit: using a wearable sensor to find, recognize, and count repetitive exercises. <em>Proc. ACM CHI</em>, 2014.</li>
+        <li>Dwibedi D, Aytar Y, Tompson J, Sermanet P, Zisserman A. Counting out time: class agnostic video repetition counting in the wild. <em>Proc. IEEE/CVF CVPR</em>, 2020.</li>
+      </ol>
+      <p class="conditions">Related prior work on wearable-only repetition counting [13] and video-only repetition counting [14] motivates the multimodal design: each modality alone has known failure modes that the other can expose.</p>
+
+      <nav class="case-nav" aria-label="Project navigation">
+        <a href="wearable-imu.html">← IMU-based movement assessment</a>
+        <a href="../index.html#projects">All projects →</a>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <p>© <span id="current-year">2026</span> Juan Camilo Rendón</p>
+      <p><a href="../assets/documents/Juan_Camilo_Rendon_CV.pdf" target="_blank" rel="noopener">CV (PDF)</a></p>
+    </div>
+  </footer>
+  <script src="../js/main.js"></script>
+  <script src="../js/motion-demo.js"></script>
+</body>
+</html>

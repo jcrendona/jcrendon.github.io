@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/motion-demo.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -87,6 +88,28 @@
         </div>
 
         <div class="project-grid">
+          <article class="project-card featured" data-area="sensors">
+            <div class="project-media">
+              <img src="assets/images/projects/cover_motion.jpg" alt="Anonymised gym corridor frame: two people tracked with thin colour-coded boxes and skeletons, faces pixelated, labelled Subject 02 and Subject 03" loading="lazy" width="1280" height="720">
+              <span class="play-badge" aria-hidden="true">▶ Video demo + synchronised IMU charts</span>
+            </div>
+            <div class="project-body">
+              <div class="project-tags"><span class="tag">Computer vision</span><span class="tag">Pose estimation</span><span class="tag">Sensor fusion</span></div>
+              <h3><a href="projects/motion-tracking.html">Real-time human motion tracking and multimodal exercise analytics</a></h3>
+              <p>Multi-person detection, persistent tracking and 17-keypoint pose estimation drive exercise recognition and repetition counting from video. Every count is validated against synchronised wearable IMUs (±0.1 s).</p>
+              <ul class="card-facts">
+                <li><b>Stack:</b> YOLO26-pose · ByteTrack · GRU (TensorFlow) · OpenCV · NumPy/pandas</li>
+                <li><b>Contributions:</b> video ↔ IMU synchronisation, sensor-based identity association, LOSO-validated counter and GRU</li>
+                <li><b>Applications:</b> remote rehabilitation, functional tests, group training analytics</li>
+              </ul>
+              <div class="key-result split">
+                <div><strong>69 / 69</strong><span>wall-ball reps matched to the IMU (F1 = 1.00)</span></div>
+                <div><strong>0.870</strong><span>GRU exercise recognition, leave-one-subject-out · 3-subject pilot</span></div>
+              </div>
+              <span class="card-link" aria-hidden="true">Read case study →</span>
+            </div>
+          </article>
+
           <article class="project-card" data-area="imaging">
             <div class="project-media">
               <img src="assets/images/projects/cover_cxr.jpg" alt="Chest radiograph next to the same image with the lung mask overlaid in blue" loading="lazy" width="1200" height="750">
